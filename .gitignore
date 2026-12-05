@@ -34,3 +34,6 @@ Thumbs.db
 
 # VS Code local settings
 .vscode/
+
+# Cache files
+*.sqlite
