@@ -1,12 +1,22 @@
 
 import requests
 import pandas as pd
-from pathlib import Path
 
-# Open-Meteo Air Quality API
+from pathlib import Path
+from retry_requests import retry
+
+from src.data_collection.collection_utils import (
+    prepare_dataset,
+    save_dataset,
+)
+
+
+# --------------------------------------------------
+# 1. API CONFIGURATION
+# --------------------------------------------------
+
 URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 
-# Hyderabad, Sindh, Pakistan
 PARAMS = {
     "latitude": 25.3876,
     "longitude": 68.3633,
@@ -19,77 +29,126 @@ PARAMS = {
         "carbon_monoxide",
         "nitrogen_dioxide",
         "sulphur_dioxide",
-        "ozone"
+        "ozone",
     ],
 
     "timezone": "Asia/Karachi",
     "past_hours": 168,
     "forecast_hours": 24,
-    "cell_selection": "land"
+    "cell_selection": "land",
 }
 
-# Send API request
-response = requests.get(
+
+# --------------------------------------------------
+# 2. HTTP SESSION WITH RETRIES
+# --------------------------------------------------
+
+session = retry(
+    requests.Session(),
+    retries=5,
+    backoff_factor=0.2,
+)
+
+
+# --------------------------------------------------
+# 3. API REQUEST
+# --------------------------------------------------
+
+print("Requesting air quality data...")
+
+response = session.get(
     URL,
     params=PARAMS,
-    timeout=30
+    timeout=30,
 )
 
-# Check for HTTP errors
 response.raise_for_status()
 
-# Convert response into JSON
 data = response.json()
 
-# Check API response
 if "hourly" not in data:
-    raise ValueError("Hourly air quality data not found.")
+    raise ValueError(
+        "Air Quality API returned no hourly data."
+    )
 
-hourly_data = data["hourly"]
+print("Air Quality API connected successfully!")
 
-# Create DataFrame
-aqi_df = pd.DataFrame(hourly_data)
 
-# Convert time column to datetime
+# --------------------------------------------------
+# 4. EXTRACT API METADATA
+# --------------------------------------------------
+
+latitude = data.get("latitude")
+longitude = data.get("longitude")
+timezone_name = data.get("timezone")
+
+if latitude is None or longitude is None:
+    raise ValueError("API response is missing coordinates.")
+
+if not timezone_name:
+    raise ValueError("API response is missing timezone.")
+
+print("Latitude:", latitude)
+print("Longitude:", longitude)
+print("Timezone:", timezone_name)
+
+
+# --------------------------------------------------
+# 5. CREATE DATAFRAME
+# --------------------------------------------------
+
+aqi_df = pd.DataFrame(data["hourly"])
+
+if "time" not in aqi_df.columns:
+    raise ValueError("AQI response is missing timestamps.")
+
+# API timestamps are local timezone-naive strings.
 aqi_df["time"] = (
-    pd.to_datetime(aqi_df["time"])
-    .dt.tz_localize("Asia/Karachi")
+    pd.to_datetime(
+        aqi_df["time"],
+        errors="raise",
+    )
+    .dt.tz_localize(timezone_name)
 )
 
-# Dataset validation
-print("\n--- AIR QUALITY DATA VALIDATION ---")
+print("\nRaw AQI shape:", aqi_df.shape)
 
-print("Latitude:", data.get("latitude"))
-print("Longitude:", data.get("longitude"))
-print("Timezone:", data.get("timezone"))
 
-print("\nDataset shape:", aqi_df.shape)
+# --------------------------------------------------
+# 6. VALIDATE AND ATTACH METADATA
+# --------------------------------------------------
 
-print("\nStart time:", aqi_df["time"].min())
-print("End time:", aqi_df["time"].max())
-
-print("\nMissing values:")
-print(aqi_df.isnull().sum())
-
-print(
-    "\nDuplicate timestamps:",
-    aqi_df["time"].duplicated().sum()
+aqi_df, retrieved_at = prepare_dataset(
+    df=aqi_df,
+    source="open_meteo_air_quality",
+    latitude=latitude,
+    longitude=longitude,
+    timezone_name=timezone_name,
 )
 
-print("\nTime intervals:")
-print(aqi_df["time"].diff().value_counts().head())
 
-# Save raw API data
+# --------------------------------------------------
+# 7. SAVE LATEST DATA AND SNAPSHOT
+# --------------------------------------------------
+
 project_root = Path(__file__).resolve().parents[2]
 
-output_folder = project_root / "data" / "raw"
-output_folder.mkdir(parents=True, exist_ok=True)
+save_dataset(
+    df=aqi_df,
+    project_root=project_root,
+    source="open_meteo_air_quality",
+    latest_filename="air_quality_hourly_raw.csv",
+    retrieved_at=retrieved_at,
+)
 
-output_file = output_folder / "air_quality_hourly_raw.csv"
 
-aqi_df.to_csv(output_file, index=False)
+# --------------------------------------------------
+# 8. DISPLAY RESULTS
+# --------------------------------------------------
 
 print("\nFirst five records:")
 print(aqi_df.head())
 
-print("\nSaved to:", output_file)
+print("\nFinal dataset shape:", aqi_df.shape)
+
+print("\nAir quality collection completed successfully!")

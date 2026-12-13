@@ -1,22 +1,27 @@
 
+import requests
 import openmeteo_requests
 import pandas as pd
-import requests_cache
 
-from retry_requests import retry
 from pathlib import Path
+from retry_requests import retry
 
-
-# 1. Setup API client
-cache_session = requests_cache.CachedSession(
-    ".cache",
-    expire_after=3600
+from src.data_collection.collection_utils import (
+    prepare_dataset,
+    save_dataset,
 )
 
+
+# --------------------------------------------------
+# 1. API CLIENT
+# --------------------------------------------------
+
+session = requests.Session()
+
 retry_session = retry(
-    cache_session,
+    session,
     retries=5,
-    backoff_factor=0.2
+    backoff_factor=0.2,
 )
 
 openmeteo = openmeteo_requests.Client(
@@ -24,10 +29,13 @@ openmeteo = openmeteo_requests.Client(
 )
 
 
-# 2. API configuration
-url = "https://api.open-meteo.com/v1/forecast"
+# --------------------------------------------------
+# 2. API CONFIGURATION
+# --------------------------------------------------
 
-params = {
+URL = "https://api.open-meteo.com/v1/forecast"
+
+PARAMS = {
     "latitude": 25.3876,
     "longitude": 68.3633,
 
@@ -40,106 +48,124 @@ params = {
         "wind_speed_10m",
         "wind_direction_10m",
         "surface_pressure",
-        "cloud_cover"
+        "cloud_cover",
     ],
 
     "timezone": "Asia/Karachi",
     "forecast_hours": 24,
     "past_hours": 168,
-    "cell_selection": "land"
+    "cell_selection": "land",
 }
 
 
-# 3. Send API request
-responses = openmeteo.weather_api(url, params=params)
+# --------------------------------------------------
+# 3. API REQUEST
+# --------------------------------------------------
+
+print("Requesting weather data...")
+
+responses = openmeteo.weather_api(
+    URL,
+    params=PARAMS,
+)
+
+if not responses:
+    raise ValueError("Weather API returned no responses.")
 
 response = responses[0]
 
 print("Weather API connected successfully!")
-print("Latitude:", response.Latitude())
-print("Longitude:", response.Longitude())
-print("Timezone:", response.Timezone().decode("utf-8"))
+
+latitude = response.Latitude()
+longitude = response.Longitude()
+timezone_name = response.Timezone().decode("utf-8")
+
+print("Latitude:", latitude)
+print("Longitude:", longitude)
+print("Timezone:", timezone_name)
 
 
-# 4. Extract hourly data
+# --------------------------------------------------
+# 4. EXTRACT HOURLY DATA
+# --------------------------------------------------
+
 hourly = response.Hourly()
 
-variables = [
-    "temperature_2m",
-    "relative_humidity_2m",
-    "precipitation_probability",
-    "precipitation",
-    "uv_index",
-    "wind_speed_10m",
-    "wind_direction_10m",
-    "surface_pressure",
-    "cloud_cover"
-]
+if hourly is None:
+    raise ValueError("Weather API returned no hourly data.")
+
+variables = PARAMS["hourly"]
 
 hourly_data = {
     "time": pd.date_range(
         start=pd.to_datetime(
             hourly.Time(),
             unit="s",
-            utc=True
+            utc=True,
         ),
         end=pd.to_datetime(
             hourly.TimeEnd(),
             unit="s",
-            utc=True
+            utc=True,
         ),
-        freq=pd.Timedelta(seconds=hourly.Interval()),
-        inclusive="left"
-    ).tz_convert("Asia/Karachi")
+        freq=pd.Timedelta(
+            seconds=hourly.Interval()
+        ),
+        inclusive="left",
+    ).tz_convert(timezone_name)
 }
 
 for index, variable in enumerate(variables):
+
     hourly_data[variable] = (
         hourly.Variables(index).ValuesAsNumpy()
     )
 
 
-# 5. Create DataFrame
+# --------------------------------------------------
+# 5. CREATE DATAFRAME
+# --------------------------------------------------
+
 weather_df = pd.DataFrame(hourly_data)
 
-#  Check dataset quality
-print("\n--- DATASET VALIDATION ---")
+print("\nRaw weather shape:", weather_df.shape)
 
-print("Start time:", weather_df["time"].min())
-print("End time:", weather_df["time"].max())
 
-print("\nMissing values:")
-print(weather_df.isnull().sum())
+# --------------------------------------------------
+# 6. VALIDATE AND ATTACH METADATA
+# --------------------------------------------------
 
-print(
-    "\nDuplicate timestamps:",
-    weather_df["time"].duplicated().sum()
+weather_df, retrieved_at = prepare_dataset(
+    df=weather_df,
+    source="open_meteo_weather",
+    latitude=latitude,
+    longitude=longitude,
+    timezone_name=timezone_name,
 )
 
-print("\nData types:")
-print(weather_df.dtypes)
 
-# 6. Save processed data
-# Get the project root directory
+# --------------------------------------------------
+# 7. SAVE LATEST DATA AND SNAPSHOT
+# --------------------------------------------------
+
 project_root = Path(__file__).resolve().parents[2]
 
-# Save original API data in raw folder
-output_folder = project_root / "data" / "raw"
+save_dataset(
+    df=weather_df,
+    project_root=project_root,
+    source="open_meteo_weather",
+    latest_filename="weather_hourly_raw.csv",
+    retrieved_at=retrieved_at,
+)
 
-# Create folder if it does not exist
-output_folder.mkdir(parents=True, exist_ok=True)
 
-# Define output CSV file
-output_file = output_folder / "weather_hourly_raw.csv"
+# --------------------------------------------------
+# 8. DISPLAY RESULTS
+# --------------------------------------------------
 
-# Save weather data
-weather_df.to_csv(output_file, index=False)
-
-# 7. Display results
 print("\nFirst five records:")
 print(weather_df.head())
 
-print("\nDataset shape:", weather_df.shape)
-print("\nSaved to:", output_file)
+print("\nFinal dataset shape:", weather_df.shape)
 
-
+print("\nWeather collection completed successfully!")

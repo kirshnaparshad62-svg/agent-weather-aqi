@@ -37,3 +37,10 @@ Thumbs.db
 
 # Cache files
 *.sqlite
+
+# Generated processed datasets
+data/processed/
+
+# Timestamped API snapshots
+data/raw/snapshots/
+data/raw/historical/**/snapshots/

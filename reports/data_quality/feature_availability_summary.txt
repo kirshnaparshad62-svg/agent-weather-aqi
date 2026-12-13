@@ -1,0 +1,21 @@
+FEATURE AVAILABILITY AUDIT
+=======================================================
+Total predictors: 235
+
+AVAILABILITY SUMMARY
+-------------------------------------------------------
+CONDITIONAL: 224
+SAFE: 11
+
+FEATURE TYPE SUMMARY
+-------------------------------------------------------
+Rolling statistic: 128
+Lagged measurement: 80
+Current measurement: 16
+Calendar feature: 11
+
+IMPORTANT LIMITATION
+-------------------------------------------------------
+This audit classifies features based on their definitions and known source types.
+It does not prove when historical observations were actually published or available.
+Publication-time verification is required before operational forecasting.
