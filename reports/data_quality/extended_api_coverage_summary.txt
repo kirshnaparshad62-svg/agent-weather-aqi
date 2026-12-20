@@ -1,0 +1,24 @@
+EXTENDED HISTORICAL API COVERAGE SUMMARY
+=======================================================
+
+Date range: 2022-08-10 to 2026-12-05
+Months checked: 53
+
+             source       variable   status  months
+               CAMS          pm2_5 COMPLETE      53
+               CAMS         us_aqi COMPLETE      53
+               ERA5  precipitation COMPLETE      53
+               ERA5 temperature_2m COMPLETE      53
+HISTORICAL_FORECAST       uv_index COMPLETE      53
+
+VARIABLE MONTH COUNTS
+
+('CAMS', 'pm2_5'): Complete=53, Incomplete=0, Errors=0
+
+('CAMS', 'us_aqi'): Complete=53, Incomplete=0, Errors=0
+
+('ERA5', 'precipitation'): Complete=53, Incomplete=0, Errors=0
+
+('ERA5', 'temperature_2m'): Complete=53, Incomplete=0, Errors=0
+
+('HISTORICAL_FORECAST', 'uv_index'): Complete=53, Incomplete=0, Errors=0

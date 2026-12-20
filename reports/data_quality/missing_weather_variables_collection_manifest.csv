@@ -1,0 +1,7 @@
+month,status,record_count,message,updated_at_utc,output_file
+2026-06,SUCCESS,720,"Validated 720 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:43:08.434178+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-06.csv
+2026-07,SUCCESS,744,"Validated 744 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:52:23.415744+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-07.csv
+2026-08,SUCCESS,744,"Validated 744 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:52:51.196342+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-08.csv
+2026-09,SUCCESS,720,"Validated 720 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:53:07.923051+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-09.csv
+2026-10,SUCCESS,744,"Validated 744 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:53:18.663466+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-10.csv
+2026-11,SUCCESS,720,"Validated 720 hourly records. Units: {'time': 'iso8601', 'precipitation_probability': '%', 'uv_index': ''}",2026-12-19T09:53:31.548180+00:00,data\raw\forecast\weather_missing_variables\weather_missing_2026-11.csv

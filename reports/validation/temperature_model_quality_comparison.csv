@@ -1,0 +1,4 @@
+model,records,flagged_changes,flag_rate_pct,mean_abs_change,max_abs_change
+era5,37896,828,2.185,0.993,9.3
+era5_land,37896,14,0.037,1.009,6.9
+ecmwf_ifs,37896,37,0.098,1.036,10.5
