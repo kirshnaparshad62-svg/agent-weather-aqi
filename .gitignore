@@ -44,3 +44,6 @@ data/processed/
 # Timestamped API snapshots
 data/raw/snapshots/
 data/raw/historical/**/snapshots/
+
+# CAMS GRIB forecast source files (stored locally)
+data/raw/forecast/cams_grib/*.grib

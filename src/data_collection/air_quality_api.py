@@ -34,7 +34,7 @@ PARAMS = {
 
     "timezone": "Asia/Karachi",
     "past_hours": 168,
-    "forecast_hours": 24,
+    "forecast_hours": 25,
     "cell_selection": "land",
 }
 
