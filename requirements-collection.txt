@@ -1,0 +1,2 @@
+openmeteo-requests==1.7.6
+retry-requests==2.0.0
